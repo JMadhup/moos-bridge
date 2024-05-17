@@ -32,6 +32,7 @@
 #include "std_msgs/msg/float32.hpp"
 #include "std_msgs/msg/float64.hpp"
 #include "std_msgs/msg/string.hpp"
+#include <filesystem>
 
 #define FAIL 1
 #define SUCCESS 0
@@ -88,47 +89,14 @@ MOOSApp.toMOOS(it->moosName,msg->data);
 }
 */
 
-template <class T>
-void callBack(const typename T::SharedPtr msg){
-     //auto header = event->get_connection_header();
-     auto topic = msg->get_topic_name();
-
-     // show header content:
-     // Uncomment this code and check that the "topic" is actually
-     // being transmitted. the .unreliable() code forces the "topic"
-     // to be transmitted in ROS Fuerte
-     /*
-       ros::M_string::iterator it2;
-       int count = 0;
-       for ( it2=header.begin() ; it2 != header.end(); it2++ ) {
-       cout << count << ": " << (*it2).first << " => " << (*it2).second << endl;
-       count++;
-       }
-     */
-
-     vector<MsgContainer>::iterator it;
-     for ( it = subVec.begin() ; it < subVec.end() ; it++ ){
-	  size_t found = topic.find(it->rosName);
-	  if(found!=string::npos){
-	       //const auto& msg = event->getMessage();
-	       MOOSApp.toMOOS(it->moosName,msg->data);
-	  }
-     }
+template <class T, class C>
+void callBack(const typename T::SharedPtr msg, std::string moosName) {
+    MOOSApp.toMOOS(moosName, msg->data);
 }
 
-
-template <class T>
-void binaryStringCallBack(const typename T::SharedPtr msg){
-     //auto header = event.getConnectionHeader();
-     auto topic = msg->get_topic_name();
-     //vector<MsgContainer>::iterator it;
-     for (auto it = subVec.begin() ; it < subVec.end() ; it++ ){
-          size_t found = topic.find(it->rosName);
-          if(found!=string::npos){
-               //const C & msg = event.getMessage();
-               MOOSApp.toMOOSBinaryString(it->moosName,msg->data);
-          }
-     }
+template <class T, class C>
+void binaryStringCallBack(const typename T::SharedPtr msg, std::string moosName) {
+    MOOSApp.toMOOSBinaryString(moosName, msg->data);
 }
 
 
@@ -137,7 +105,7 @@ void binaryStringCallBack(const typename T::SharedPtr msg){
  * Create ROS Publishers and Subscribers
  * Also create vectors to hold pointers to publishers and subscribers
  */
-int CreateROSPubSub(xml_node<> *node, vector<MsgContainer> *pubVec, vector<MsgContainer> *subVec, rclcpp::Node::SharedPtr& n){
+int CreateROSPubSub(xml_node<> *node, vector<MsgContainer> *pubVec, vector<MsgContainer> *subVec, rclcpp::Node::SharedPtr n){
 
      // MOOS Publishers to ROS Subscribers
      if(strcmp(node->first_node("direction")->value(),"toROS") == SUCCESS){
@@ -189,31 +157,49 @@ int CreateROSPubSub(xml_node<> *node, vector<MsgContainer> *pubVec, vector<MsgCo
 	  // by setting the comm links to be unreliable. However, this could change in future versions of ROS, need to
 	  // keep an eye on this functionality.
      }
-     else if (strcmp(node->first_node("direction")->value(), "toMOOS") == SUCCESS) {
+     else if (strcmp(node->first_node("direction")->value(), "toMOOS") == 0) {
         if (strcmp(node->first_node("rostype")->value(), "std_msgs/Int32") == 0) {
             subVec->push_back(MsgContainer(n->create_subscription<std_msgs::msg::Int32>(
-                node->first_node("rosname")->value(), 1000, callBack),
+                node->first_node("rosname")->value(), 10,
+                [moosName = node->first_node("moosname")->value()](const std_msgs::msg::Int32::SharedPtr msg) {
+                    callBack<std_msgs::msg::Int32, std_msgs::msg::Int32::SharedPtr>(msg, moosName);
+                }),
                 node->first_node("moosname")->value(), node->first_node("rosname")->value()));
-        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/Int64") == SUCCESS) {
+        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/Int64") == 0) {
             subVec->push_back(MsgContainer(n->create_subscription<std_msgs::msg::Int64>(
-                node->first_node("rosname")->value(), std::bind(callBack<std_msgs::msg::Int64>, std::placeholders::_1), rmw_qos_profile_default),
+                node->first_node("rosname")->value(), 10,
+                [moosName = node->first_node("moosname")->value()](const std_msgs::msg::Int64::SharedPtr msg) {
+                    callBack<std_msgs::msg::Int64, std_msgs::msg::Int64::SharedPtr>(msg, moosName);
+                }),
                 node->first_node("moosname")->value(), node->first_node("rosname")->value()));
-        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/Float32") == SUCCESS) {
+        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/Float32") == 0) {
             subVec->push_back(MsgContainer(n->create_subscription<std_msgs::msg::Float32>(
-                node->first_node("rosname")->value(), std::bind(callBack<std_msgs::msg::Float32>, std::placeholders::_1), rmw_qos_profile_default),
+                node->first_node("rosname")->value(), 10,
+                [moosName = node->first_node("moosname")->value()](const std_msgs::msg::Float32::SharedPtr msg) {
+                    callBack<std_msgs::msg::Float32, std_msgs::msg::Float32::SharedPtr>(msg, moosName);
+                }),
                 node->first_node("moosname")->value(), node->first_node("rosname")->value()));
-        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/Float64") == SUCCESS) {
+        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/Float64") == 0) {
             subVec->push_back(MsgContainer(n->create_subscription<std_msgs::msg::Float64>(
-                node->first_node("rosname")->value(), std::bind(callBack<std_msgs::msg::Float64>, std::placeholders::_1), rmw_qos_profile_default),
+                node->first_node("rosname")->value(), 10,
+                [moosName = node->first_node("moosname")->value()](const std_msgs::msg::Float64::SharedPtr msg) {
+                    callBack<std_msgs::msg::Float64, std_msgs::msg::Float64::SharedPtr>(msg, moosName);
+                }),
                 node->first_node("moosname")->value(), node->first_node("rosname")->value()));
-        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/String") == SUCCESS) {
+        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/String") == 0) {
             subVec->push_back(MsgContainer(n->create_subscription<std_msgs::msg::String>(
-                node->first_node("rosname")->value(), std::bind(callBack<std_msgs::msg::String>, std::placeholders::_1), rmw_qos_profile_default),
+                node->first_node("rosname")->value(), 10,
+                [moosName = node->first_node("moosname")->value()](const std_msgs::msg::String::SharedPtr msg) {
+                    callBack<std_msgs::msg::String, std_msgs::msg::String::SharedPtr>(msg, moosName);
+                }),
                 node->first_node("moosname")->value(), node->first_node("rosname")->value()));
-        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/String/Binary") == SUCCESS) {
+        } else if (strcmp(node->first_node("rostype")->value(), "std_msgs/String/Binary") == 0) {
             // Binary-string support
             subVec->push_back(MsgContainer(n->create_subscription<std_msgs::msg::String>(
-                node->first_node("rosname")->value(), std::bind(binaryStringCallBack<std_msgs::msg::String>, std::placeholders::_1), rmw_qos_profile_default),
+                node->first_node("rosname")->value(), 10,
+                [moosName = node->first_node("moosname")->value()](const std_msgs::msg::String::SharedPtr msg) {
+                    binaryStringCallBack<std_msgs::msg::String, std_msgs::msg::String::SharedPtr>(msg, moosName);
+                }),
                 node->first_node("moosname")->value(), node->first_node("rosname")->value()));
         } else {
             RCLCPP_INFO(n->get_logger(), "ERROR PARSING XML CONFIG FILE\n");
@@ -227,9 +213,9 @@ int CreateROSPubSub(xml_node<> *node, vector<MsgContainer> *pubVec, vector<MsgCo
 int main(int argc, char **argv)
 {
      if(argc < 3){
-          //RCLCPP_INFO("Invalid number of parameters\n\n");
-          //RCLCPP_INFO("argc is %d, but it should be at least 3.\n", argc);
-          //RCLCPP_INFO("Usage:\n\trosrun moosros Bridge <moosrosconfig.xml> <mission.moos>");
+          RCLCPP_INFO(rclcpp::get_logger("rclcpp"),"Invalid number of parameters\n\n");
+          RCLCPP_INFO(rclcpp::get_logger("rclcpp"),"argc is '%d', but it should be at least 3.\n", argc);
+          RCLCPP_INFO(rclcpp::get_logger("rclcpp"),"Usage:\n\trosrun moosros Bridge <moosrosconfig.xml> <mission.moos>");
           return 0;
      }
 
@@ -246,7 +232,7 @@ int main(int argc, char **argv)
      int intStat;
      intStat = stat(argv[1],&stFileInfo);
      if(intStat != 0) {
-          //RCLCPP_INFO("\n******\nCONFIG FILE MISSING\n%s does not exist!\n******\n",argv[1]);
+          RCLCPP_INFO(n->get_logger(),"\n******\nCONFIG FILE MISSING\n'%s' does not exist!\n******\n",argv[1]);
           return 0;
      }
 
@@ -272,15 +258,13 @@ int main(int argc, char **argv)
      //Get First Topic/Message
      xml_node<> *node = doc.first_node()->first_node();
 
-     if(CreateROSPubSub(node,&pubVec,&subVec,&n) == FAIL)
+     if(CreateROSPubSub(node,&pubVec,&subVec,n) == FAIL)
           return 0;
 
      //Process all Topics/Messages
      while( (node = node->next_sibling()) != 0 )
-          if(CreateROSPubSub(node,&pubVec,&subVec,&n) == FAIL)
+          if(CreateROSPubSub(node,&pubVec,&subVec,n) == FAIL)
                return 0;
-
-     //ros::Rate loop_rate(10);
 
      //Kick off the MOOS Loop in a separate thread
      //before entering the ROS Loop

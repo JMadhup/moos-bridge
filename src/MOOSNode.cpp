@@ -56,31 +56,36 @@ bool MOOSNode::OnNewMail (MOOSMSG_LIST &NewMail){
 		    if(rMsg.IsDouble() && (strcmp(it->moosType.c_str(),"Double") == 0) ){
 
 			 if( it->rosType == "std_msgs/Float64"){
+				  auto pub = std::dynamic_pointer_cast<rclcpp::Publisher<std_msgs::msg::Float64>>(it->pub);
 			      std_msgs::msg::Float64 dataFloat64;
 			      dataFloat64.data = rMsg.GetDouble();
-			      it->pub->publish(dataFloat64);
+			      pub->publish(dataFloat64);
 			 }
              else if( it->rosType == "std_msgs/Float32"){
+				  auto pub = std::dynamic_pointer_cast<rclcpp::Publisher<std_msgs::msg::Float32>>(it->pub);
 			      std_msgs::msg::Float32 dataFloat32;
 			      dataFloat32.data = rMsg.GetDouble();
-			      it->pub->publish(dataFloat32);
+			      pub->publish(dataFloat32);
 			 }
              else if( it->rosType == "std_msgs/Int32"){
+				  auto pub = std::dynamic_pointer_cast<rclcpp::Publisher<std_msgs::msg::Int32>>(it->pub);
 			      std_msgs::msg::Int32 dataInt32;
 			      dataInt32.data = rMsg.GetDouble();
-			      it->pub->publish(dataInt32);
+			      pub->publish(dataInt32);
 			 }
              else if( it->rosType == "std_msgs/Int64"){
-			      std_msgs::msg::Int64 dataInt64;
+			      auto pub = std::dynamic_pointer_cast<rclcpp::Publisher<std_msgs::msg::Int64>>(it->pub);
+				  std_msgs::msg::Int64 dataInt64;
 			      dataInt64.data = rMsg.GetDouble();
-			      it->pub->publish(dataInt64);
+			      pub->publish(dataInt64);
 			 }
 		    }
 
 		    if(rMsg.IsString() && (it->moosType  == "String")){
+			 auto pub = std::dynamic_pointer_cast<rclcpp::Publisher<std_msgs::msg::String>>(it->pub);
 			 std_msgs::msg::String myString;
 			 myString.data = rMsg.GetString();
-			 it->pub->publish(myString);
+			 pub->publish(myString);
 		    }
 
 	       }//end if MOOSStrCmp
