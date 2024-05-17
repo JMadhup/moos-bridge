@@ -1,4 +1,4 @@
-# moos-ros-bridge
+# moos-bridge
 
 A communication bridge between the MOOS and ROS2 humble publish-and-subscribe
 middleware systems.
@@ -20,7 +20,7 @@ package manager:
         $ mkdir -p ~/colcon_ws/src && cd ~/colcon_ws/
         $ colcon build
 
-2. Clone this repo into into `~/catkin_ws/src`:
+2. Clone this repo into into `~/colcon_ws/src`:
 
         $ cd ~/colcon_ws/src
         $ git clone https://github.com/JMadhup/moos-bridge.git
