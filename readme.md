@@ -16,7 +16,7 @@ package manager:
 
 1. Setup a ROS2 colcon workspace, if you don't have one already:
 
-        $ source /opt/ros/humble/setup.bashsh
+        $ source /opt/ros/humble/setup.bash
         $ mkdir -p ~/colcon_ws/src && cd ~/colcon_ws/
         $ colcon build
 
